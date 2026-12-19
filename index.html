@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مسح باركود الدعوات</title>
+<title>التحقق من الدعوات</title>
 <script src="https://unpkg.com/html5-qrcode"></script>
 <style>
 body {
@@ -30,57 +30,55 @@ border: 0;
 border-radius: 9px;
 font-size: 17px;
 }
-#reader {
-margin-top: 20px;
-}
+#reader { margin-top: 20px; }
+img { max-width: 100%; margin-top: 15px; }
 </style>
 </head>
 <body>
-
 <div class="card">
 <h2>التحقق من الدعوات</h2>
-<p>وجّهي الكاميرا نحو الباركود</p>
-<button onclick="startScanner()">ابدئي مسح الباركود</button>
+<p id="message">وجّهي الكاميرا نحو الباركود</p>
+<button id="scanButton" onclick="startScanner()">ابدئي مسح الباركود</button>
 <div id="reader"></div>
-<p id="result"></p>
+<div id="result"></div>
 </div>
 
 <script>
 let scanner;
 
-function startScanner() {
-const result = document.getElementById('result');
+const verifyBase = 'https://script.google.com/macros/s/AKfycbzc9us1l3K1ImSCTzJf3aH2s9sck3nRAZTWdPAPnTe-qX1OLPmELEDnBnZ4_l3NR_T-/exec';
 
-if (!scanner) {
-scanner = new Html5Qrcode("reader");
-}
+function startScanner() {
+if (!scanner) scanner = new Html5Qrcode("reader");
 
 scanner.start(
 { facingMode: "environment" },
 { fps: 10, qrbox: 250 },
-function(decodedText) {
-scanner.stop().then(function() {
-try {
-const url = new URL(decodedText);
+async function(decodedText) {
+await scanner.stop();
 
-if (
-url.searchParams.has('ticket') &&
-url.searchParams.get('page') === 'verify'
-) {
-window.location.href = decodedText;
-} else {
-result.innerHTML = 'هذا الباركود غير تابع للدعوات.';
+let ticket = decodedText;
+
+try {
+const qrUrl = new URL(decodedText);
+ticket = qrUrl.searchParams.get('ticket') || decodedText;
+} catch(e) {}
+
+if (!ticket || ticket.startsWith('http')) {
+document.getElementById('message').textContent = 'الباركود غير صحيح';
+return;
 }
-} catch(e) {
-result.innerHTML = 'الباركود غير صحيح.';
-}
-});
+
+document.getElementById('message').textContent = 'جاري التحقق...';
+
+window.location.href = verifyBase +
+'?page=verify&ticket=' + encodeURIComponent(ticket);
 }
 ).catch(function() {
-result.innerHTML = 'تعذر تشغيل الكاميرا. تحققي من صلاحياتها.';
+document.getElementById('message').textContent =
+'تعذر تشغيل الكاميرا. تحققي من صلاحياتها.';
 });
 }
 </script>
-
 </body>
 </html>
