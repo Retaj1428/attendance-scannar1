@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مسح باركود الدعوات</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+body {
+font-family: Arial;
+background: #f7f1e9;
+color: #59452f;
+text-align: center;
+padding: 25px 15px;
+}
+.card {
+max-width: 420px;
+margin: 30px auto;
+padding: 25px;
+background: white;
+border: 1px solid #c5a477;
+border-radius: 18px;
+}
+button {
+width: 100%;
+padding: 14px;
+background: #967443;
+color: white;
+border: 0;
+border-radius: 9px;
+font-size: 17px;
+}
+#reader {
+margin-top: 20px;
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+<h2>التحقق من الدعوات</h2>
+<p>وجّهي الكاميرا نحو الباركود</p>
+<button onclick="startScanner()">ابدئي مسح الباركود</button>
+<div id="reader"></div>
+<p id="result"></p>
+</div>
+
+<script>
+let scanner;
+
+function startScanner() {
+const result = document.getElementById('result');
+
+if (!scanner) {
+scanner = new Html5Qrcode("reader");
+}
+
+scanner.start(
+{ facingMode: "environment" },
+{ fps: 10, qrbox: 250 },
+function(decodedText) {
+scanner.stop().then(function() {
+try {
+const url = new URL(decodedText);
+
+if (
+url.searchParams.has('ticket') &&
+url.searchParams.get('page') === 'verify'
+) {
+window.location.href = decodedText;
+} else {
+result.innerHTML = 'هذا الباركود غير تابع للدعوات.';
+}
+} catch(e) {
+result.innerHTML = 'الباركود غير صحيح.';
+}
+});
+}
+).catch(function() {
+result.innerHTML = 'تعذر تشغيل الكاميرا. تحققي من صلاحياتها.';
+});
+}
+</script>
+
+</body>
+</html>
