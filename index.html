@@ -29,27 +29,51 @@ color: white;
 border: 0;
 border-radius: 9px;
 font-size: 17px;
+margin-top: 12px;
 }
 #reader { margin-top: 20px; }
-img { max-width: 100%; margin-top: 15px; }
+#result img {
+width: 100%;
+max-width: 350px;
+margin-top: 15px;
+}
 </style>
 </head>
 <body>
+
 <div class="card">
 <h2>التحقق من الدعوات</h2>
 <p id="message">وجّهي الكاميرا نحو الباركود</p>
-<button id="scanButton" onclick="startScanner()">ابدئي مسح الباركود</button>
+
+<button id="scanButton" onclick="startScanner()">
+ابدئي مسح الباركود
+</button>
+
 <div id="reader"></div>
 <div id="result"></div>
 </div>
 
 <script>
-let scanner;
-
 const verifyBase = 'https://script.google.com/macros/s/AKfycbzc9us1l3K1ImSCTzJf3aH2s9sck3nRAZTWdPAPnTe-qX1OLPmELEDnBnZ4_l3NR_T-/exec';
 
+const successImage =
+'https://drive.google.com/uc?export=view&id=1nUxlAKtuHxmNlxdMLXI-4i9T2axK7h21';
+
+const usedImage =
+'https://drive.google.com/uc?export=view&id=1p0NFXOYTa3WREoEtazCDnyEumF-piiD4';
+
+let scanner;
+
 function startScanner() {
-if (!scanner) scanner = new Html5Qrcode("reader");
+document.getElementById('result').innerHTML = '';
+document.getElementById('message').textContent =
+'وجّهي الكاميرا نحو الباركود';
+
+if (!scanner) {
+scanner = new Html5Qrcode("reader");
+}
+
+document.getElementById('scanButton').disabled = true;
 
 scanner.start(
 { facingMode: "environment" },
@@ -65,20 +89,63 @@ ticket = qrUrl.searchParams.get('ticket') || decodedText;
 } catch(e) {}
 
 if (!ticket || ticket.startsWith('http')) {
-document.getElementById('message').textContent = 'الباركود غير صحيح';
+showMessage('الباركود غير صحيح');
 return;
 }
 
-document.getElementById('message').textContent = 'جاري التحقق...';
-
-window.location.href = verifyBase +
-'?page=verify&ticket=' + encodeURIComponent(ticket);
+checkTicket(ticket);
 }
 ).catch(function() {
-document.getElementById('message').textContent =
-'تعذر تشغيل الكاميرا. تحققي من صلاحياتها.';
+showMessage('تعذر تشغيل الكاميرا');
 });
 }
+
+function checkTicket(ticket) {
+document.getElementById('message').textContent =
+'جاري التحقق من الباركود...';
+
+const oldScript = document.getElementById('verifyScript');
+if (oldScript) oldScript.remove();
+
+const script = document.createElement('script');
+script.id = 'verifyScript';
+
+window.handleVerifyResult = function(data) {
+script.remove();
+
+if (data.status === 'success') {
+showImage(successImage, 'تم تأكيد الحضور');
+} else if (data.status === 'used') {
+showImage(usedImage, 'تم استخدام الباركود مسبقًا');
+} else {
+showMessage('الباركود غير صحيح');
+}
+};
+
+script.onerror = function() {
+showMessage('تعذر الاتصال بنظام التحقق');
+};
+
+script.src = verifyBase +
+'?api=verify&ticket=' + encodeURIComponent(ticket) +
+'&callback=handleVerifyResult';
+
+document.body.appendChild(script);
+}
+
+function showImage(url, message) {
+document.getElementById('message').textContent = message;
+document.getElementById('result').innerHTML =
+'<img src="' + url + '" alt="' + message + '">';
+document.getElementById('scanButton').disabled = false;
+document.getElementById('scanButton').textContent = 'مسح باركود آخر';
+}
+
+function showMessage(message) {
+document.getElementById('message').textContent = message;
+document.getElementById('scanButton').disabled = false;
+}
 </script>
+
 </body>
 </html>
